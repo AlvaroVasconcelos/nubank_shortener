@@ -1,0 +1,32 @@
+{
+    "@@locale": "en",
+    "counterAppBarTitle": "Counter",
+    "@counterAppBarTitle": {
+        "description": "Text shown in the AppBar of the Counter Page"
+    },
+    "shortenUrlHintText": "http://sou.nu",
+    "@shortenUrlHintText": {
+        "description": "Hint text for the URL input field"
+    },
+    "lastShortenedUrlsTitle": "Last shortened URLs",
+    "@lastShortenedUrlsTitle": {
+        "description": "Title for the list of last shortened URLs"
+    },
+    "recentlyShortenedUrlsTitle": "Recently shortened URLs",
+    "@recentlyShortenedUrlsTitle": {
+        "description": "Title for the list of recently shortened URLs"
+    },
+    "linkCopiedMessage": "Link copied: {url}",
+    "@linkCopiedMessage": {
+        "description": "Message shown when a link is copied to clipboard",
+        "placeholders": {
+            "url": {
+                "type": "String"
+            }
+        }
+    },
+    "unexpectedErrorMessage": "An unexpected error occurred",
+    "@unexpectedErrorMessage": {
+        "description": "Generic error message for unexpected errors"
+    }
+}

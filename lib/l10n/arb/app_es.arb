@@ -1,0 +1,32 @@
+{
+    "@@locale": "es",
+    "counterAppBarTitle": "Contador",
+    "@counterAppBarTitle": {
+        "description": "Texto mostrado en la AppBar de la página del contador"
+    },
+    "shortenUrlHintText": "http://sou.nu",
+    "@shortenUrlHintText": {
+        "description": "Texto de sugerencia para el campo de entrada de URL"
+    },
+    "lastShortenedUrlsTitle": "Últimas URLs acortadas",
+    "@lastShortenedUrlsTitle": {
+        "description": "Título de la lista de últimas URLs acortadas"
+    },
+    "recentlyShortenedUrlsTitle": "URLs acortadas recientemente",
+    "@recentlyShortenedUrlsTitle": {
+        "description": "Título de la lista de URLs acortadas recientemente"
+    },
+    "linkCopiedMessage": "Enlace copiado: {url}",
+    "@linkCopiedMessage": {
+        "description": "Mensaje que se muestra cuando se copia un enlace al portapapeles",
+        "placeholders": {
+            "url": {
+                "type": "String"
+            }
+        }
+    },
+    "unexpectedErrorMessage": "Ocurrió un error inesperado",
+    "@unexpectedErrorMessage": {
+        "description": "Mensaje de error genérico para errores inesperados"
+    }
+}
