@@ -60,7 +60,10 @@ void main() {
     test('rejects specs without a usable name', () {
       expect(GenUiAction.maybeFromSpec(null), isNull);
       expect(GenUiAction.maybeFromSpec(''), isNull);
-      expect(GenUiAction.maybeFromSpec(const {'payload': {}}), isNull);
+      expect(
+        GenUiAction.maybeFromSpec(const {'payload': <String, Object?>{}}),
+        isNull,
+      );
       expect(GenUiAction.maybeFromSpec(123), isNull);
     });
 

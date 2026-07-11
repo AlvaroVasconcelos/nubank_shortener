@@ -24,7 +24,8 @@ import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
 void main() {
   final modelPath = Platform.environment['ESSENSE_SMOKE_MODEL'];
   final libraryPath = Platform.environment['ESSENSE_SMOKE_LIB'];
-  final configured = modelPath != null &&
+  final configured =
+      modelPath != null &&
       libraryPath != null &&
       File(modelPath).existsSync() &&
       File(libraryPath).existsSync();

@@ -65,7 +65,31 @@ Detalhes e instruções de build no [README do shim](../native/essense_llama/REA
   dos inputs (`textField`, `switch`) vive na surface, keyed por `id`, e é
   anexado a toda `GenUiAction` disparada.
 
-### 4. Shell — `lib/essenseos/shell/`
+### 4. Memória do usuário — `lib/essenseos/memory/`
+
+O essenseOS **aprende o que o usuário gosta** e usa isso em toda tela gerada.
+Tudo 100% on-device — nada sai do aparelho.
+
+- **`UserMemory`**: o perfil. Combina *fatos* destilados pelo modelo
+  ("prefere tom informal", "usa timers de estudo") com *sinais
+  determinísticos* coletados pelo shell (contagem de ações, intents
+  recentes). Serializável, com limites (`maxFacts`, `maxRecentIntents`)
+  para caber no contexto de modelos pequenos.
+- **`MemoryStore`**: persistência (`SharedPreferencesMemoryStore` em
+  produção, `InMemoryMemoryStore` em testes).
+- **`LlmMemoryLearner`**: a cada N interações, o próprio LLM local recebe o
+  perfil atual + as últimas mensagens do usuário e reescreve a lista de
+  fatos (`{"facts": [...]}`). Roda em background (fire-and-forget) e é
+  best-effort: saída inválida ou falha do modelo nunca derruba o shell —
+  os fatos anteriores ficam.
+- **`UserMemoryService`**: amarra tudo (registro, cadência de aprendizado,
+  persistência) e gera a seção de perfil que é **anexada ao system prompt**
+  — é assim que o modelo personaliza layout, sugestões, conteúdo e tom.
+
+O intent sintético de boot não é registrado como sinal de uso, para não
+poluir o perfil.
+
+### 5. Shell — `lib/essenseos/shell/`
 
 - **`EssenseShellController`** orquestra o loop: intenção → prompt (system +
   histórico) → stream do engine → parse → nova tela; ações do usuário viram

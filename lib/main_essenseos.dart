@@ -3,6 +3,9 @@ import 'package:nubank_shortener/essenseos/demo/demo_scripts.dart';
 import 'package:nubank_shortener/essenseos/llm/llama_cpp/llama_cpp_engine.dart';
 import 'package:nubank_shortener/essenseos/llm/llm_engine.dart';
 import 'package:nubank_shortener/essenseos/llm/scripted_llm_engine.dart';
+import 'package:nubank_shortener/essenseos/memory/memory_learner.dart';
+import 'package:nubank_shortener/essenseos/memory/memory_store.dart';
+import 'package:nubank_shortener/essenseos/memory/user_memory_service.dart';
 import 'package:nubank_shortener/essenseos/shell/essense_home_page.dart';
 import 'package:nubank_shortener/essenseos/shell/essense_shell_controller.dart';
 
@@ -50,7 +53,13 @@ class EssenseApp extends StatefulWidget {
 }
 
 class _EssenseAppState extends State<EssenseApp> {
-  late final _controller = EssenseShellController(engine: widget.engine);
+  late final _controller = EssenseShellController(
+    engine: widget.engine,
+    memory: UserMemoryService(
+      store: const SharedPreferencesMemoryStore(),
+      learner: LlmMemoryLearner(engine: widget.engine),
+    ),
+  );
 
   @override
   void dispose() {

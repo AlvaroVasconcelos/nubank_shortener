@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nubank_shortener/essenseos/genui/genui_document.dart';
 import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
 import 'package:nubank_shortener/essenseos/llm/scripted_llm_engine.dart';
+import 'package:nubank_shortener/essenseos/memory/memory_learner.dart';
+import 'package:nubank_shortener/essenseos/memory/memory_store.dart';
+import 'package:nubank_shortener/essenseos/memory/user_memory.dart';
+import 'package:nubank_shortener/essenseos/memory/user_memory_service.dart';
 import 'package:nubank_shortener/essenseos/shell/essense_shell_controller.dart';
 
 const _screenJson =
@@ -101,6 +105,77 @@ void main() {
       await controller.retry();
       expect(controller.status, EssenseShellStatus.ready);
       expect(controller.document?.title, 'Tela');
+    });
+
+    test('learned profile is injected into the system prompt', () async {
+      final prompts = <String>[];
+      final engine = ScriptedLlmEngine(
+        resolver: (request) {
+          prompts.add(request.messages.first.content);
+          return _screenJson;
+        },
+      );
+      final memory = UserMemoryService(
+        store: InMemoryMemoryStore(
+          const UserMemory().withFacts(['prefere tom informal']),
+        ),
+      );
+      final controller = EssenseShellController(
+        engine: engine,
+        memory: memory,
+      );
+
+      await controller.boot();
+
+      expect(prompts.single, contains('prefere tom informal'));
+    });
+
+    test('boot intent is not recorded as a usage signal', () async {
+      final store = InMemoryMemoryStore();
+      final controller = EssenseShellController(
+        engine: engineReturning(_screenJson),
+        memory: UserMemoryService(store: store),
+      );
+
+      await controller.boot();
+      await controller.submitIntent('quero uma nota');
+
+      final persisted = await store.load();
+      expect(persisted.recentIntents, ['quero uma nota']);
+      expect(persisted.interactionCount, 1);
+    });
+
+    test('distillation runs after enough interactions and feeds the '
+        'next prompt', () async {
+      final prompts = <String>[];
+      final engine = ScriptedLlmEngine(
+        resolver: (request) {
+          final system = request.messages.first.content;
+          if (system == memoryDistillSystemPrompt) {
+            return '{"facts": ["adora notas"]}';
+          }
+          prompts.add(system);
+          return _screenJson;
+        },
+      );
+      final controller = EssenseShellController(
+        engine: engine,
+        memory: UserMemoryService(
+          store: InMemoryMemoryStore(),
+          learner: LlmMemoryLearner(engine: engine),
+          learnEvery: 2,
+        ),
+      );
+      await engine.load();
+
+      await controller.submitIntent('cria uma nota');
+      await controller.submitIntent('outra nota');
+      // Learning is fire-and-forget; let the microtask queue drain.
+      await Future<void>.delayed(Duration.zero);
+      await controller.submitIntent('mostra minhas notas');
+
+      expect(controller.userMemory?.facts, ['adora notas']);
+      expect(prompts.last, contains('adora notas'));
     });
 
     test('history is trimmed to the configured limit', () async {

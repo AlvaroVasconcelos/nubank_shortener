@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,8 @@ import 'package:nubank_shortener/essenseos/genui/genui_document.dart';
 import 'package:nubank_shortener/essenseos/genui/genui_parser.dart';
 import 'package:nubank_shortener/essenseos/llm/llm_engine.dart';
 import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
+import 'package:nubank_shortener/essenseos/memory/user_memory.dart';
+import 'package:nubank_shortener/essenseos/memory/user_memory_service.dart';
 import 'package:nubank_shortener/essenseos/shell/system_prompt.dart';
 
 /// What the shell is doing right now.
@@ -35,12 +38,15 @@ class EssenseShellController extends ChangeNotifier {
   EssenseShellController({
     required LlmEngine engine,
     GenUiParser parser = const GenUiParser(),
+    UserMemoryService? memory,
     this.historyLimit = 16,
   }) : _engine = engine,
-       _parser = parser;
+       _parser = parser,
+       _memory = memory;
 
   final LlmEngine _engine;
   final GenUiParser _parser;
+  final UserMemoryService? _memory;
 
   /// Maximum number of non-system messages kept in the transcript.
   final int historyLimit;
@@ -62,22 +68,31 @@ class EssenseShellController extends ChangeNotifier {
   /// Read-only view of the conversation (excluding the system prompt).
   List<LlmMessage> get history => List.unmodifiable(_history);
 
-  /// Loads the engine and asks the model for the boot screen.
+  /// The learned user profile, when personalization is enabled.
+  UserMemory? get userMemory => _memory?.memory;
+
+  /// Loads the engine, restores the learned profile, and asks the model
+  /// for the boot screen. The boot intent is synthetic, so it is not
+  /// recorded as a usage signal.
   Future<void> boot() async {
     await _engine.load();
-    await submitIntent(_bootIntent);
+    await _memory?.initialize();
+    _history.add(const LlmMessage.user(_bootIntent));
+    await _generate();
   }
 
   /// Sends a free-form user intent to the model.
   Future<void> submitIntent(String intent) async {
     final trimmed = intent.trim();
     if (trimmed.isEmpty) return;
+    await _memory?.recordIntent(trimmed);
     _history.add(LlmMessage.user(trimmed));
     await _generate();
   }
 
   /// Forwards a GenUI interaction to the model as a structured event.
   Future<void> handleAction(GenUiAction action) async {
+    await _memory?.recordAction(action.name);
     _history.add(
       LlmMessage.user(
         jsonEncode({
@@ -102,9 +117,10 @@ class EssenseShellController extends ChangeNotifier {
     notifyListeners();
 
     _trimHistory();
+    final profileSection = _memory?.promptSection() ?? '';
     final request = LlmRequest(
       messages: [
-        const LlmMessage.system(essenseSystemPrompt),
+        LlmMessage.system('$essenseSystemPrompt$profileSection'),
         ..._history,
       ],
     );
@@ -119,12 +135,25 @@ class EssenseShellController extends ChangeNotifier {
       _history.add(LlmMessage.assistant(buffer.toString()));
       _document = document;
       _status = EssenseShellStatus.ready;
+      _maybeLearn();
     } on Object catch (error) {
       if (generation != _generation) return;
       _errorMessage = '$error';
       _status = EssenseShellStatus.error;
     }
     notifyListeners();
+  }
+
+  /// Kicks off profile distillation in the background when due. The
+  /// next generated screen automatically benefits from what was learned.
+  void _maybeLearn() {
+    final memory = _memory;
+    if (memory == null || !memory.shouldLearn) return;
+    unawaited(
+      memory.learn(List.of(_history)).then((changed) {
+        if (changed) notifyListeners();
+      }),
+    );
   }
 
   void _trimHistory() {

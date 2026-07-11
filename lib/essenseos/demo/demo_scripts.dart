@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
+import 'package:nubank_shortener/essenseos/memory/memory_learner.dart';
 
 /// Scripted "model" used by the demo entrypoint: answers like a real
 /// local LLM would (GenUI JSON, sometimes wrapped in a code fence), so
@@ -9,6 +10,11 @@ import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
 String demoScriptResolver(LlmRequest request) {
   final message = request.lastUserMessage?.content ?? '';
   final lower = message.toLowerCase();
+
+  if (request.messages.isNotEmpty &&
+      request.messages.first.content == memoryDistillSystemPrompt) {
+    return _distilledFacts(message);
+  }
 
   final event = _tryDecodeEvent(message);
   if (event != null) {
@@ -26,6 +32,21 @@ String demoScriptResolver(LlmRequest request) {
     return _timerScreen;
   }
   return _fallbackScreen(message);
+}
+
+/// Fakes the profile distillation: derives simple facts from the usage
+/// summary the learner sends, mimicking what a real model would return.
+String _distilledFacts(String payload) {
+  final facts = <String>[];
+  final lower = payload.toLowerCase();
+  if (lower.contains('nota')) {
+    facts.add('Gosta de criar notas rápidas');
+  }
+  if (lower.contains('timer') || lower.contains('temporizador')) {
+    facts.add('Usa timers com frequência');
+  }
+  facts.add('Prefere interações em português');
+  return jsonEncode({'facts': facts});
 }
 
 Map<String, Object?>? _tryDecodeEvent(String message) {
