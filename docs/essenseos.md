@@ -36,21 +36,24 @@ widgets Flutter reais; cada interação volta ao modelo como evento estruturado
 
 - **`LlmEngine`** é a costura central: `load()`, `generate(LlmRequest) →
   Stream<String>`, `dispose()`. O shell só conhece essa interface.
-- **`LlamaCppEngine`** roda o llama.cpp embutido no processo. Todo o estado
-  nativo vive numa **isolate worker** dedicada (o loop de geração é FFI
-  bloqueante e não pode travar a UI). Os pedaços de texto voltam como *bytes*
-  e são decodificados com `utf8.decoder` em streaming, porque um token pode
-  cortar um caractere multi-byte no meio.
+- **`LlamaCppEngine`** roda o llama.cpp embutido no processo. É um adapter
+  fino sobre a `LlamaSession` do package **`essense_llama`**
+  (`packages/essense_llama/`): template de chat e tipos do essenseOS deste
+  lado, isolate + streaming nativo do lado do package.
 - **`ScriptedLlmEngine`** devolve respostas roteirizadas com streaming
   simulado — mantém demo e testes determinísticos e sem download de modelo.
 - **`PromptTemplate`** (`ChatMlTemplate` por padrão) converte o transcript em
   prompt de completion; é plugável porque cada GGUF tem seu markup de chat.
 
-### 2. Shim nativo — `native/essense_llama/`
+### 2. Package `essense_llama` — `packages/essense_llama/`
 
-C ABI mínima e estável sobre o llama.cpp (`open/begin/next/end/close`).
-O Dart nunca vê `llama.h`; upgrades do llama.cpp são só recompilar o shim.
-Detalhes e instruções de build no [README do shim](../native/essense_llama/README.md).
+llama.cpp embutido para Dart, como package standalone (candidato a
+publicação no pub.dev). Traz a `LlamaSession` (isolate dedicada, streaming
+com decodificação UTF-8 incremental e tolerante a bytes inválidos) e o shim
+nativo de C ABI estável (`open/begin/next/end/close`) — o Dart nunca vê
+`llama.h`; upgrade do llama.cpp é só recompilar o shim. Detalhes no
+[README do package](../packages/essense_llama/README.md) e no
+[README do shim](../packages/essense_llama/native/essense_llama/README.md).
 
 ### 3. GenUI — `lib/essenseos/genui/`
 

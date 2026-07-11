@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:essense_llama/essense_llama.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nubank_shortener/essenseos/llm/llama_cpp/llama_cpp_engine.dart';
 import 'package:nubank_shortener/essenseos/llm/llm_message.dart';
@@ -34,7 +35,7 @@ void main() {
     'LlamaCppEngine generates through the real native stack',
     () async {
       final engine = LlamaCppEngine(
-        config: LlamaCppConfig(
+        config: LlamaConfig(
           modelPath: modelPath!,
           libraryPath: libraryPath,
           contextSize: 512,

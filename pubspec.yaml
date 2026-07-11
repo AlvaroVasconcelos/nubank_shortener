@@ -8,7 +8,8 @@ environment:
 
 dependencies:
   equatable: ^2.0.7
-  ffi: ^2.1.3
+  essense_llama:
+    path: packages/essense_llama
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1

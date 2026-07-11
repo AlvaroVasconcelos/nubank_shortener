@@ -1,3 +1,4 @@
+import 'package:essense_llama/essense_llama.dart';
 import 'package:flutter/material.dart';
 import 'package:nubank_shortener/essenseos/demo/demo_scripts.dart';
 import 'package:nubank_shortener/essenseos/llm/llama_cpp/llama_cpp_engine.dart';
@@ -35,7 +36,7 @@ LlmEngine _buildEngine() {
     );
   }
   return LlamaCppEngine(
-    config: LlamaCppConfig(
+    config: LlamaConfig(
       modelPath: _modelPath,
       libraryPath: _libraryPath.isEmpty ? null : _libraryPath,
     ),

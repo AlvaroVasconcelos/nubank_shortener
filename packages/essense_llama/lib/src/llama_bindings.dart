@@ -50,7 +50,7 @@ typedef EsLlamaLastError = Pointer<Utf8> Function();
 /// Raw dart:ffi bindings for the essense_llama native shim.
 ///
 /// This class is a 1:1 mapping of the C ABI — no policy, no isolates,
-/// no streams. `LlamaCppEngine` builds the friendly API on top.
+/// no streams. `LlamaSession` builds the friendly API on top.
 class LlamaBindings {
   LlamaBindings(DynamicLibrary library)
     : open = library
